@@ -6,14 +6,13 @@
   (:import (com.mongodb MongoNamespace)
            (com.mongodb.client MongoDatabase MongoCollection ClientSession)
            (com.mongodb.client.model IndexModel)
-           (java.util List)
-           (org.bson Document)))
+           (java.util List)))
 
 (set! *warn-on-reflection* true)
 
 ;;; Collection
 
-(defn ^MongoCollection collection
+(defn collection
   "Coerces `coll` to a MongoCollection with some options.
 
   Arguments:
@@ -35,9 +34,9 @@
     - `:write-concern/w-timeout-ms` How long to wait for secondaries to acknowledge before failing,
        in milliseconds (0 means indefinite).
     - `:write-concern/journal?` If true, block until write operations have been committed to the journal."
-  ([^MongoDatabase db coll]
+  (^MongoCollection [^MongoDatabase db coll]
    (collection db coll {}))
-  ([^MongoDatabase db coll opts]
+  (^MongoCollection [^MongoDatabase db coll opts]
    (let [^MongoCollection coll' (if (instance? MongoCollection coll) coll (.getCollection db coll))
          rp (->ReadPreference opts)
          rc (->ReadConcern opts)
@@ -194,6 +193,7 @@
     - `:skip` Number of documents to skip, e.g. 1
     - `:sort` document representing sort order, e.g. {:timestamp -1}
     - `:projection` document representing fields to return, e.g. {:_id 0}
+    - `:hint` a map representing index hint, e.g. {:timestamp -1}
     - `:keywordize?` keywordize the keys of return results, default: true
     - `:realise-fn` how to realise the MongoIterable, default: `clojure.core/sequence` (i.e. lazily)
     - `:raw?` return the mongo FindIterable directly instead of processing into a seq, default: false
@@ -202,8 +202,8 @@
   Additionally takes options specified in `collection`."
   ([^MongoDatabase db coll q]
    (find db coll q {}))
-  ([^MongoDatabase db coll q {:keys [limit skip sort projection ^ClientSession session keywordize? raw? realise-fn]
-                              :or {keywordize? true 
+  ([^MongoDatabase db coll q {:keys [limit skip sort projection hint ^ClientSession session keywordize? raw? realise-fn]
+                              :or {keywordize? true
                                    realise-fn sequence}
                               :as opts}]
    (let [^ClientSession session (or session *session*)
@@ -213,9 +213,9 @@
                                   limit (.limit limit)
                                   skip (.skip skip)
                                   sort (.sort (document sort))
-                                  projection (.projection (document projection)))]
-
-     (if raw? 
+                                  projection (.projection (document projection))
+                                  (map? hint) (.hint (document hint)))]
+     (if raw?
        it
        (realise-fn ;; accomodate users who don't want to use lazy-seqs
          (iterable/documents it keywordize?))))))
@@ -512,5 +512,5 @@
   ([^MongoDatabase db coll opts]
    (let [it (.listIndexes (collection db coll opts))
          realise-fn (:realise-fn opts sequence)]
-     (realise-fn 
+     (realise-fn
        (iterable/documents it true)))))

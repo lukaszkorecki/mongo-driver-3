@@ -37,7 +37,7 @@
   (document [^IPersistentMap input]
     (reduce-kv
      (fn [^Document doc k v]
-       (doto doc 
+       (doto doc
          (.append (document k) (document v))))
      (Document.)
      input))
@@ -83,12 +83,12 @@
 ;;; Config
 
 (def kw->ReadConcern
-  {:available    (ReadConcern/AVAILABLE)
-   :default      (ReadConcern/DEFAULT)
-   :linearizable (ReadConcern/LINEARIZABLE)
-   :local        (ReadConcern/LOCAL)
-   :majority     (ReadConcern/MAJORITY)
-   :snapshot     (ReadConcern/SNAPSHOT)})
+  {:available    ReadConcern/AVAILABLE
+   :default      ReadConcern/DEFAULT
+   :linearizable ReadConcern/LINEARIZABLE
+   :local        ReadConcern/LOCAL
+   :majority     ReadConcern/MAJORITY
+   :snapshot     ReadConcern/SNAPSHOT})
 
 (defn ->ReadConcern
   "Coerce `rc` into a ReadConcern if not nil. See `collection` for usage."
@@ -116,9 +116,9 @@
                              (if (instance? WriteConcern write-concern)
                                write-concern
                                (WriteConcern/valueOf (name write-concern))))]
-      (cond-> (or wc (WriteConcern/ACKNOWLEDGED))
+      (cond-> (or wc WriteConcern/ACKNOWLEDGED)
         w (.withW w)
-        w-timeout-ms (.withWTimeout w-timeout-ms (TimeUnit/MILLISECONDS))
+        w-timeout-ms (.withWTimeout w-timeout-ms TimeUnit/MILLISECONDS)
         (some? journal?) (.withJournal journal?)))))
 
 (defn ->BulkWriteOptions
@@ -136,7 +136,7 @@
     (cond-> opts
       hint (.hint (document hint))
       limit (.limit limit)
-      max-time-ms (.maxTime max-time-ms (TimeUnit/MILLISECONDS))
+      max-time-ms (.maxTime max-time-ms TimeUnit/MILLISECONDS)
       skip (.skip skip))))
 
 (defn ->DeleteOptions
@@ -151,7 +151,7 @@
   (let [^FindOneAndReplaceOptions opts (or find-one-and-replace-options (FindOneAndReplaceOptions.))]
     (cond-> opts
       (some? upsert?) (.upsert upsert?)
-      return-new? (.returnDocument (ReturnDocument/AFTER))
+      return-new? (.returnDocument ReturnDocument/AFTER)
       sort (.sort (document sort))
       projection (.projection (document projection)))))
 
@@ -161,20 +161,27 @@
   (let [^FindOneAndUpdateOptions opts (or find-one-and-update-options (FindOneAndUpdateOptions.))]
     (cond-> opts
       (some? upsert?) (.upsert upsert?)
-      return-new? (.returnDocument (ReturnDocument/AFTER))
+      return-new? (.returnDocument ReturnDocument/AFTER)
       sort (.sort (document sort))
       projection (.projection (document projection)))))
 
-(defn ^IndexOptions ->IndexOptions
+(defn  ->IndexOptions
   "Coerces an options map into an IndexOptions.
 
   See `create-index` for usage"
+  ^IndexOptions
   [{:keys [index-options name sparse? unique?]}]
   (let [^IndexOptions opts (or index-options (IndexOptions.))]
     (cond-> opts
       name (.name name)
       (some? sparse?) (.sparse sparse?)
       (some? unique?) (.unique unique?))))
+
+
+(defn ->IndexHint
+  "Coerces an index hint into a string. See `hint` for usage."
+  [hint-map]
+)
 
 (defn ->InsertManyOptions
   "Coerce options map into InsertManyOptions. See `insert-many` for usage."
@@ -216,8 +223,9 @@
       max-documents (.maxDocuments max-documents)
       max-size-bytes (.sizeInBytes max-size-bytes))))
 
-(defn ^RenameCollectionOptions ->RenameCollectionOptions
+(defn  ->RenameCollectionOptions
   "Coerce options map into RenameCollectionOptions. See `rename` usage."
+  ^RenameCollectionOptions
   [{:keys [rename-collection-options drop-target?]}]
   (let [^RenameCollectionOptions opts (or rename-collection-options (RenameCollectionOptions.))]
     (cond-> opts
