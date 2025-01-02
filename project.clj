@@ -8,7 +8,7 @@
                                     :username      :env/clojars_user
                                     :password      :env/clojars_pass
                                     :sign-releases false}]]
-  :plugins [[lein-cljfmt "0.6.4"]]
+  :plugins [[lein-cljfmt "0.9.2"]]
 
-  :profiles {:dev {:dependencies [[org.clojure/clojure "1.11.1"]
-                                  [org.mongodb/mongodb-driver-sync "4.11.1"]]}})
+  :profiles {:dev {:dependencies [[org.clojure/clojure "1.12.0"]
+                                  [org.mongodb/mongodb-driver-sync "5.2.1"]]}})
